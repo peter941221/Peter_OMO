@@ -32,35 +32,8 @@ type ProcessCleanupEvent = NodeJS.Signals | "beforeExit" | "exit"
 
 type OpencodeClient = PluginInput["client"]
 
-
-interface MessagePartInfo {
-  sessionID?: string
-  type?: string
-  tool?: string
-}
-
-interface EventProperties {
-  sessionID?: string
-  info?: { id?: string }
-  [key: string]: unknown
-}
-
-interface Event {
-  type: string
-  properties?: EventProperties
-}
-
-interface Todo {
-  content: string
-  status: string
-  priority: string
-  id: string
-}
-
-interface QueueItem {
-  task: BackgroundTask
-  input: LaunchInput
-}
+// Import extracted interfaces
+import type { MessagePartInfo, EventProperties, Event, Todo, QueueItem } from "./interfaces"
 
 export interface SubagentSessionCreatedEvent {
   sessionID: string
