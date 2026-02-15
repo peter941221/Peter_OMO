@@ -10,7 +10,7 @@ import { createPluginInterface } from "./plugin-interface"
 import { loadPluginConfig } from "./plugin-config"
 import { createModelCacheState } from "./plugin-state"
 import { createFirstMessageVariantGate } from "./shared/first-message-variant"
-import { injectServerAuthIntoClient, log } from "./shared"
+import { injectServerAuthIntoClient, log, getUsageLogger, reinitUsageLogger } from "./shared"
 import { startTmuxCheck } from "./tools"
 
 const OhMyOpenCodePlugin: Plugin = async (ctx) => {
@@ -22,6 +22,24 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   startTmuxCheck()
 
   const pluginConfig = loadPluginConfig(ctx.directory, ctx)
+
+  // 初始化使用日志记录器
+  log("[OhMyOpenCodePlugin] Checking usage_logging config", {
+    hasConfig: !!pluginConfig.usage_logging,
+    config: pluginConfig.usage_logging,
+  })
+  
+  if (pluginConfig.usage_logging) {
+    reinitUsageLogger({
+      directory: ctx.directory,
+      config: pluginConfig.usage_logging,
+    })
+    log("[OhMyOpenCodePlugin] Usage logging initialized", {
+      config: pluginConfig.usage_logging,
+    })
+  } else {
+    log("[OhMyOpenCodePlugin] Usage logging NOT initialized - no config")
+  }
   const disabledHooks = new Set(pluginConfig.disabled_hooks ?? [])
 
   const isHookEnabled = (hookName: HookName): boolean => !disabledHooks.has(hookName)

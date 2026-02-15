@@ -6,7 +6,7 @@ import type {
   ResumeInput,
 } from "./types"
 import { TaskHistory } from "./task-history"
-import { log, getAgentToolRestrictions, promptWithModelSuggestionRetry } from "../../shared"
+import { log, getAgentToolRestrictions, promptWithModelSuggestionRetry, getUsageLogger } from "../../shared"
 import { setSessionTools } from "../../shared/session-tools-store"
 import { ConcurrencyManager } from "./concurrency"
 import type { BackgroundTaskConfig, TmuxConfig } from "../../config/schema"
@@ -123,6 +123,15 @@ export class BackgroundManager {
 
     this.tasks.set(task.id, task)
     this.taskHistory.record(input.parentSessionID, { id: task.id, agent: input.agent, description: input.description, status: "pending", category: input.category })
+
+    // 记录任务执行 - pending 状态
+    getUsageLogger().logTaskExecution(input.parentSessionID, {
+      taskID: task.id,
+      taskType: "background",
+      status: "pending",
+      duration: 0,
+      agent: input.agent,
+    })
 
     // Track for batched notifications immediately (pending state)
     if (input.parentSessionID) {
@@ -271,6 +280,16 @@ export class BackgroundManager {
     task.concurrencyGroup = concurrencyKey
 
     this.taskHistory.record(input.parentSessionID, { id: task.id, sessionID, agent: input.agent, description: input.description, status: "running", category: input.category, startedAt: task.startedAt })
+
+    // 记录任务执行 - running 状态
+    getUsageLogger().logTaskExecution(input.parentSessionID, {
+      taskID: task.id,
+      taskType: "background",
+      status: "running",
+      duration: 0,
+      agent: input.agent,
+    })
+
     this.startPolling()
 
     log("[background-agent] Launching task:", { taskId: task.id, sessionID, agent: input.agent })
@@ -736,6 +755,16 @@ export class BackgroundManager {
       task.completedAt = new Date()
       this.taskHistory.record(task.parentSessionID, { id: task.id, sessionID: task.sessionID, agent: task.agent, description: task.description, status: "error", category: task.category, startedAt: task.startedAt, completedAt: task.completedAt })
 
+      // 记录任务执行 - error 状态
+      const errorDuration = task.startedAt ? task.completedAt.getTime() - task.startedAt.getTime() : 0
+      getUsageLogger().logTaskExecution(task.parentSessionID, {
+        taskID: task.id,
+        taskType: "background",
+        status: "failed",
+        duration: errorDuration,
+        agent: task.agent,
+      })
+
       if (task.concurrencyKey) {
         this.concurrencyManager.release(task.concurrencyKey)
         task.concurrencyKey = undefined
@@ -947,6 +976,16 @@ export class BackgroundManager {
     }
     this.taskHistory.record(task.parentSessionID, { id: task.id, sessionID: task.sessionID, agent: task.agent, description: task.description, status: "cancelled", category: task.category, startedAt: task.startedAt, completedAt: task.completedAt })
 
+    // 记录任务执行 - cancelled 状态
+    const cancelDuration = task.startedAt ? task.completedAt.getTime() - task.startedAt.getTime() : 0
+    getUsageLogger().logTaskExecution(task.parentSessionID, {
+      taskID: task.id,
+      taskType: "background",
+      status: "cancelled",
+      duration: cancelDuration,
+      agent: task.agent,
+    })
+
     if (task.concurrencyKey) {
       this.concurrencyManager.release(task.concurrencyKey)
       task.concurrencyKey = undefined
@@ -1091,6 +1130,16 @@ export class BackgroundManager {
     task.status = "completed"
     task.completedAt = new Date()
     this.taskHistory.record(task.parentSessionID, { id: task.id, sessionID: task.sessionID, agent: task.agent, description: task.description, status: "completed", category: task.category, startedAt: task.startedAt, completedAt: task.completedAt })
+
+    // 记录任务执行 - completed 状态
+    const duration = task.startedAt ? task.completedAt.getTime() - task.startedAt.getTime() : 0
+    getUsageLogger().logTaskExecution(task.parentSessionID, {
+      taskID: task.id,
+      taskType: "background",
+      status: "completed",
+      duration,
+      agent: task.agent,
+    })
 
     // Release concurrency BEFORE any async operations to prevent slot leaks
     if (task.concurrencyKey) {

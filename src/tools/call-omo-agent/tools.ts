@@ -2,7 +2,7 @@ import { tool, type PluginInput, type ToolDefinition } from "@opencode-ai/plugin
 import { ALLOWED_AGENTS, CALL_OMO_AGENT_DESCRIPTION } from "./constants"
 import type { AllowedAgentType, CallOmoAgentArgs, ToolContextWithMetadata } from "./types"
 import type { BackgroundManager } from "../../features/background-agent"
-import { log } from "../../shared"
+import { log, getUsageLogger } from "../../shared"
 import { executeBackground } from "./background-executor"
 import { executeSync } from "./sync-executor"
 
@@ -31,6 +31,16 @@ export function createCallOmoAgent(
     async execute(args: CallOmoAgentArgs, toolContext) {
       const toolCtx = toolContext as ToolContextWithMetadata
       log(`[call_omo_agent] Starting with agent: ${args.subagent_type}, background: ${args.run_in_background}`)
+
+      // 记录代理委托
+      getUsageLogger().logAgentDelegation(toolCtx.sessionID, {
+        fromAgent: "user",
+        toAgent: args.subagent_type,
+        task: args.description,
+        category: "subagent",
+        model: "unknown", // 会在后续确定
+        mode: args.run_in_background ? "background" : "foreground",
+      })
 
       // Case-insensitive agent validation - allows "Explore", "EXPLORE", "explore" etc.
       if (

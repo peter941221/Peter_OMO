@@ -27,7 +27,10 @@ export interface Todo {
   id: string
 }
 
+import type { BackgroundTask } from "./types"
+import type { LaunchInput } from "./types"
+
 export interface QueueItem {
-  task: unknown
-  input: unknown
+  task: BackgroundTask
+  input: LaunchInput
 }

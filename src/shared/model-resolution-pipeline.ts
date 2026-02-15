@@ -2,6 +2,7 @@ import { log } from "./logger"
 import * as connectedProvidersCache from "./connected-providers-cache"
 import { fuzzyMatchModel } from "./model-availability"
 import type { FallbackEntry } from "./model-requirements"
+import { getUsageLogger } from "./omo-usage-logger"
 
 export type ModelResolutionRequest = {
   intent?: {
@@ -114,6 +115,15 @@ export function resolveModelPipeline(
                 model: entry.model,
                 variant: entry.variant,
               })
+
+              // 记录模型切换
+              getUsageLogger().logModelSwitch("system", {
+                fromModel: "unknown",
+                toModel: model,
+                reason: "fallback",
+                agent: "system",
+              })
+
               return {
                 model,
                 provenance: "provider-fallback",
@@ -137,6 +147,15 @@ export function resolveModelPipeline(
               match,
               variant: entry.variant,
             })
+
+            // 记录模型切换
+            getUsageLogger().logModelSwitch("system", {
+              fromModel: "unknown",
+              toModel: match,
+              reason: "fallback",
+              agent: "system",
+            })
+
             return {
               model: match,
               provenance: "provider-fallback",

@@ -130,6 +130,7 @@ export function mergeConfigs(
       ]),
     ],
     claude_code: deepMerge(base.claude_code, override.claude_code),
+    usage_logging: deepMerge(base.usage_logging, override.usage_logging),
   };
 }
 
@@ -174,6 +175,7 @@ export function loadPluginConfig(
     disabled_mcps: config.disabled_mcps,
     disabled_hooks: config.disabled_hooks,
     claude_code: config.claude_code,
+    usage_logging: config.usage_logging,
   });
   return config;
 }
